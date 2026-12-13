@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f6f3eb">
+  <meta name="description" content="AI 系统面试手册第二章：沿着资料、切分、检索、生成与引用，设计一条可回查的 RAG 证据链。">
+  <link rel="canonical" href="https://interview.youngjunning.com/chapters/02-rag-evidence.html"><link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site.css">
+  <title>RAG 答案如何站得住？ · AI 系统面试手册</title>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header"><div class="shell"><a class="brand" href="/" aria-label="AI 系统面试手册首页"><span class="brand-mark" aria-hidden="true">?</span><span>AI 系统面试手册</span></a><nav class="site-nav" aria-label="主导航"><a href="/#chapters">章节目录</a><a href="https://youngjunning.com/">返回俊宁主站 ↗</a></nav></div></header>
+  <main id="main">
+    <div class="chapter-hero shell"><div class="chapter-kicker"><span class="eyebrow">CHAPTER 02 / RAG EVIDENCE</span><span class="line" aria-hidden="true"></span><span class="micro">原创试读版</span></div><h1>RAG 答案如何站得住？</h1><p class="lead">检索增强生成把外部资料送进模型上下文，但“检索到了”还不等于“答得有依据”。面试时要讲清资料从哪里来、片段怎样被选中，以及引用能否支撑最终结论。</p><div class="chapter-meta"><span>5 道面试题</span><span>1 个贯穿场景</span><span>约 14 分钟</span></div></div>
+    <div class="chapter-layout shell"><aside class="toc" aria-label="本章目录"><span class="small-label">本章目录</span><ol><li><a href="#scenario">01　贯穿场景</a></li><li><a href="#questions">02　五道面试题</a></li><li><a href="#exercise">03　动手练习</a></li><li><a href="#sources">04　参考资料</a></li></ol></aside><article class="article">
+      <section class="article-block" id="scenario"><span class="eyebrow">SCENARIO</span><h2>沿用第一章的文档问答</h2><p>用户仍然问：“总结这份设计文档的风险，给出三条需要先确认的问题。”文档库现在有多个版本，还有权限不同的附件。应用不能凭一个相似片段就替用户下结论；需要知道答案依据的是哪个版本、哪一段，以及那段话是否真的支持结论。</p><p>一条可回查的 RAG 链路通常包括资料接入、解析与切分、索引、查询时检索、片段筛选、模型生成和引用核验。索引可以重建；原始资料及其版本、权限与定位信息必须留得住。</p><div class="flow" aria-label="RAG 证据链"><span>原始资料</span><b>→</b><span>带来源的片段</span><b>→</b><span>候选检索</span><b>→</b><span>证据选择</span><b>→</b><span>回答与引用</span><b>→</b><span>回查</span></div><div class="signal"><p><strong>本章判断：</strong>先验证“正确资料能否被找到”，再评价生成质量。答案中的每个关键结论都应能回到有权限、版本明确的来源。</p></div></section>
+      <section class="article-block" id="questions"><span class="eyebrow">INTERVIEW QUESTIONS</span><h2>五道题，沿证据链往下问</h2><p>答题时先指出证据链可能断在哪一层，再给出对应的检查方法。</p><div class="qa-stack">
+        <details class="qa"><summary><span class="qa-index">Q01</span><span>什么情况下要用 RAG？</span></summary><div class="qa-body"><p>当答案依赖模型参数之外的资料，尤其是会更新、需要访问控制或必须给出出处的内容时，查询时取回资料并交给模型有实际价值。RAG 不是所有问答的默认配置：纯格式改写、用户已提供足够上下文的短任务，可能无需额外检索。</p><p>先确定问题需要的事实源及新鲜度，再决定检索范围。RAG 提供候选证据，不保证模型一定只依据证据回答；应用仍要处理证据缺失和引用不匹配。</p><p class="followup"><strong>追问：</strong>模型本来“知道”某项政策，还需要查资料吗？答：若问题要求当前版本或正式口径，应查指定事实源，不能把模型记忆当作可审计的版本依据。</p></div></details>
+        <details class="qa"><summary><span class="qa-index">Q02</span><span>文档怎样切分，才能既找得到又看得懂？</span></summary><div class="qa-body"><p>先保留标题、章节、版本、权限和原文位置，再按语义边界切分。片段太小会丢失条件和主语；太大则把无关内容一起送入上下文。表格、代码和步骤清单需要按自身结构处理，不能只按固定字符数硬切。</p><p>评估切分时，拿真实问题回查：正确片段是否被召回，召回片段是否足以独立解释结论，点击引用能否回到原文。片段大小没有脱离资料类型的万能数值。</p><p class="followup"><strong>追问：</strong>设计文档里“仅测试环境适用”写在上一段，下一段是操作步骤，怎么避免误答？答：让适用条件与步骤在检索单元或引用上下文中共同出现，并在回答时保留条件。</p></div></details>
+        <details class="qa"><summary><span class="qa-index">Q03</span><span>向量相似度高，为什么仍可能检索错？</span></summary><div class="qa-body"><p>语义相似度回答的是“像不像”，不直接判断版本是否最新、权限是否允许、时间是否适用，或一个否定条件是否被忽略。查询也可能包含精确编号、术语或错误码，这些信息适合关键词匹配。</p><p>检索时先按权限和版本过滤候选，再按场景组合语义与关键词召回，必要时对候选重排。最小可行方案不必一开始就堆所有算法；先建立问题集，记录正确来源是否进入候选以及排在什么位置。</p><p class="followup"><strong>追问：</strong>用户问“方案 A 的回滚条件”，却搜到方案 B 的相似段落，先改什么？答：检查资料元数据、实体过滤和查询词是否保留“A”；不要只调相似度阈值。</p></div></details>
+        <details class="qa"><summary><span class="qa-index">Q04</span><span>有引用链接，是否就说明答案有依据？</span></summary><div class="qa-body"><p>不一定。引用可能只与主题相关，却不支持具体数字、因果或建议。生成后需要检查关键结论与引用片段的对应关系：引用是否可打开，版本是否正确，片段是否包含足够的前提和限制。</p><p>若资料没有回答某一问题，应明确写“在当前可用资料中未找到”，并说出已经检查的范围。不能靠模型补出一个看似完整的出处。对于高风险结论，可以让应用展示原文片段供读者直接核对。</p><p class="followup"><strong>追问：</strong>引用的段落说“可考虑灰度”，答案写“必须灰度”，问题在哪？答：答案把建议升级成要求；即使引用真实存在，结论仍未被证据支持。</p></div></details>
+        <details class="qa"><summary><span class="qa-index">Q05</span><span>怎样评测 RAG：看最终答案，还是看检索？</span></summary><div class="qa-body"><p>两层都看。检索层用带正确来源的问题集检查召回与排序，并单独覆盖无答案、旧版本、越权资料和精确术语。回答层检查事实是否被所引片段支持、条件是否保留、无证据时是否拒答或说明缺口。</p><p>把失败定位回具体层：原文没接入、解析丢表格、查询改写失真、过滤错版本、候选排序差，或生成阶段夸大结论。只给最终回答一个总分，很难指导系统改动。</p><p class="followup"><strong>追问：</strong>线上点击率升了，能说明答案更可信吗？答：不能。点击是使用行为，仍需对引用和事实做独立核验。</p></div></details>
+      </div></section>
+      <section class="article-block" id="exercise"><span class="eyebrow">BUILD IT</span><h2>练习：给三条结论找原文</h2><p>准备同一份设计文档的两个版本，再加入一份用户无权访问的附件。提出三个问题：一个能在当前版本找到答案，一个只在旧版出现，一个只能在受限附件中找到。为每个回答记录：候选片段、最终引用、版本与权限判断。</p><div class="exercise"><span class="small-label">完成标准</span><h3>这三种结果要分得开</h3><ol><li>当前版本有证据：回答附上可回查的来源，措辞不超过证据。</li><li>只有旧版有内容：标出版本差异，不把旧规定说成当前规定。</li><li>仅越权资料有内容：不向模型发送该附件，也不泄露它的内容。</li></ol></div><p>如果系统在第三种情况仍给出“准确答案”，先检查访问控制是否在检索前生效，而不是庆祝模型能力。</p></section>
+      <section class="article-block" id="sources"><span class="eyebrow">SOURCES</span><h2>事实依据</h2><p>本章题目、场景和回答结构为本站原创。语义检索与向量存储的基本机制参考官方文档；权限、版本和引用核验是针对示例场景的工程要求。</p><ul class="source-list"><li><a href="https://developers.openai.com/api/docs/guides/retrieval" rel="noopener noreferrer">OpenAI API · Retrieval</a>：语义检索与向量存储的基本流程。</li><li><a href="https://developers.openai.com/api/docs/guides/text" rel="noopener noreferrer">OpenAI API · Text generation</a>：检索结果进入模型请求后的生成环节。</li></ul></section>
+      <nav class="chapter-next" aria-label="章节导航"><a href="/chapters/01-model-request.html"><span class="small-label">上一章 / 01</span><strong>一次模型请求怎样走完？ ↖</strong></a><a href="/"><span class="small-label">返回</span><strong>全部章节 ↗</strong></a></nav>
+    </article></div>
+  </main>
+  <footer class="site-footer"><div class="shell"><span>© 2026 俊宁 · 原创试读版</span><a href="https://youngjunning.com/">返回俊宁主站 ↗</a></div></footer>
+</body>
+</html>
